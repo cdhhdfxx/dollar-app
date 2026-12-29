@@ -65,12 +65,15 @@ export function parsePost(raw) {
 const decode = s => s.replace(/&#(x?)([0-9a-f]+);/gi, (_, x, n) => { const c = parseInt(n, x ? 16 : 10); return c <= 0x10ffff ? String.fromCodePoint(c) : ''; })
   .replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&[rl][lr]m;/g, '').replace(/&amp;/g, '&');
 
+// يحذف وسوم HTML بالتقطيع بدل regex، حتى لا تفلت وسوم متداخلة
+const plain = h => h.split('<').map((s, i) => i ? (/^br\b/i.test(s) ? '\n' : '') + s.slice(s.indexOf('>') + 1) : s).join('');
+
 export function readChannel(html, channel) {
   return html.split('tgme_widget_message_wrap').slice(1).map(b => {
     const post = b.match(/data-post="([^"/]+)\/(\d{1,12})"/);
     const id = post?.[1].toLowerCase() === channel.toLowerCase() ? +post[2] : 0; // منشورات القناة نفسها فقط
     const t = Date.parse(b.match(/<time datetime="([^"]+)" class="time"/)?.[1] || '');
     const body = b.match(/class="tgme_widget_message_text js-message_text"[^>]*>([\s\S]*?)<\/div>/)?.[1] || '';
-    return { id, t, text: decode(body.replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '')) };
+    return { id, t, text: decode(plain(body)) };
   }).filter(p => p.id && p.t && p.t < Date.now() + 6e5);
 }
