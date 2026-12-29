@@ -1,7 +1,8 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
 import { CITIES, MIN, MAX, parsePost, readChannel } from './parser.js';
 
 const env = process.env, ROOT = import.meta.dirname;
@@ -100,14 +101,18 @@ export function publicData() {
 }
 
 const fails = new Map();
-function auth(req) {
+// scrypt بطيء عمداً حتى يصعب تخمين كلمة المرور
+const derive = promisify(scrypt), salt = randomBytes(16);
+const passKey = PASS ? await derive(encodeURIComponent(PASS), salt, 32) : null;
+async function auth(req) {
   const ip = req.socket.remoteAddress, f = fails.get(ip);
   if (f && f.n >= 10 && Date.now() - f.t < 6e5) return 429;
-  const ok = timingSafeEqual(Buffer.from(hash(String(req.headers['x-admin'] || ''))), Buffer.from(hash(encodeURIComponent(PASS))));
-  if (ok) { fails.delete(ip); return 200; }
   if (fails.size > 5000) fails.clear();
-  fails.set(ip, { n: (f && Date.now() - f.t < 6e5 ? f.n : 0) + 1, t: Date.now() });
-  return 401;
+  fails.set(ip, { n: (f && Date.now() - f.t < 6e5 ? f.n : 0) + 1, t: Date.now() }); // نحسب المحاولة قبل الفحص
+  const key = await derive(String(req.headers['x-admin'] || '').slice(0, 500), salt, 32);
+  if (!timingSafeEqual(key, passKey)) return 401;
+  fails.delete(ip);
+  return 200;
 }
 const body = async req => { let s = ''; for await (const c of req) { s += c; if (s.length > 5000) throw new Error('كبير'); } return JSON.parse(s || '{}'); };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
@@ -124,7 +129,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/rates') return json(publicData());
     if (p === '/api/admin') {
       if (!PASS) return json({ error: 'شغّل السيرفر مع ADMIN_PASSWORD أولاً' }, 403);
-      const a = auth(req); if (a !== 200) return json({ error: a === 429 ? 'محاولات كثيرة، انتظر 10 دقائق' : 'كلمة المرور غير صحيحة' }, a);
+      const a = await auth(req); if (a !== 200) return json({ error: a === 429 ? 'محاولات كثيرة، انتظر 10 دقائق' : 'كلمة المرور غير صحيحة' }, a);
       if (req.method === 'POST') {
         const b = await body(req);
         if (b.action === 'set') {
