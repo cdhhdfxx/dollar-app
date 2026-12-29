@@ -77,8 +77,10 @@ async function poll() {
 }
 async function world() {
   try {
-    const j = JSON.parse(await get('https://open.er-api.com/v6/latest/USD'));
-    if (j.result === 'success') db.world = { t: Number(j.time_last_update_unix) * 1000 || Date.now(), rates: Object.fromEntries(['EUR', 'GBP', 'TRY', 'SAR', 'AED', 'JOD', 'KWD'].filter(k => num(j.rates?.[k], 0.01, 10000)).map(k => [k, j.rates[k]])) };
+    // مصدر CC0 (ملكية عامة)، لا يشترط ذكره في الموقع
+    const j = JSON.parse(await get('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json'));
+    const rates = Object.fromEntries(['EUR', 'GBP', 'TRY', 'SAR', 'AED', 'JOD', 'KWD'].map(k => [k, j.usd?.[k.toLowerCase()]]).filter(([, v]) => num(v, 0.01, 10000)));
+    if (Object.keys(rates).length) db.world = { t: Date.parse(j.date) || Date.now(), rates };
   } catch (e) { console.error('العملات:', e.cause?.message || e.message); }
   try {
     const j = JSON.parse(await get('https://api.gold-api.com/price/XAU'));
@@ -97,7 +99,7 @@ export function publicData() {
     cities.push({ key, name, sell: last.sell, buy: last.buy, t: last.t, change: prev ? last.sell - prev.sell : null,
       history: h.slice(-400).map(e => [e.t, e.sell]) });
   }
-  return { cities, world: db.world, gold: db.gold, source: CHANNEL };
+  return { cities, world: db.world, gold: db.gold };
 }
 
 const fails = new Map();

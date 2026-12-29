@@ -36,3 +36,4 @@ test('السيرفر', async t => {
   for (let i = 0; i < 10; i++) assert.equal((await q('/api/admin')).statusCode, 401);
   assert.equal((await q('/api/admin', { headers: A })).statusCode, 429);
 });
+test('الموقع لا يذكر مصدر الأسعار', () => { for (const f of ['index.html', 'app.js']) assert.doesNotMatch(fs.readFileSync(`public/${f}`, 'utf8'), /alkfah|تيلي|Exchange Rate API/i); });
