@@ -117,8 +117,8 @@ async function auth(req) {
   return 200;
 }
 const body = async req => { let s = ''; for await (const c of req) { s += c; if (s.length > 5000) throw new Error('كبير'); } return JSON.parse(s || '{}'); };
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
-const ASSETS = ['app.js', 'arabic.woff2', 'latin.woff2', 'FONT-LICENSE.txt', 'icon.svg', 'app.webmanifest'];
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const ASSETS = ['app.js', 'arabic.woff2', 'latin.woff2', 'changa.woff2', 'FONT-LICENSE.txt', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'app.webmanifest'];
 const FILES = { '/': 'index.html', '/admin': 'admin.html', '/admin.js': 'admin.js', ...Object.fromEntries(ASSETS.map(f => ['/' + f, f])) };
 const SAFE = { 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'cross-origin-resource-policy': 'same-origin' };
 

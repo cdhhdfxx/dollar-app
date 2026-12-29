@@ -7,12 +7,12 @@ const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?'ا�
 const chg=c=>c==null?'':c===0?'بدون تغيير':c>0?`▲ ارتفع ${f(c)}`:`▼ انخفض ${f(-c)}`;
 const cur=()=>D?.cities.find(c=>c.key===city)||D?.cities[0];
 function chart(){const s=$('chart'),c=cur(),w=s.clientWidth,h=170;s.innerHTML='';if(!c||!w)return;
- const from=Date.now()-days*864e5,p=c.history.filter(x=>x[0]>=from);if(p.length<2){s.innerHTML=`<text x="${w/2}" y="85" fill="#fff" font-size="14" text-anchor="middle">لا توجد أسعار كافية لهذه الفترة</text>`;return}
+ const from=Date.now()-days*864e5,p=c.history.filter(x=>x[0]>=from);if(p.length<2){s.innerHTML=`<text x="${w/2}" y="85" fill="#FFF8DC" font-size="14" text-anchor="middle">لا توجد أسعار كافية لهذه الفترة</text>`;return}
  const v=p.map(x=>x[1]),lo=Math.min(...v),hi=Math.max(...v),r=Math.max(hi-lo,1000),lb=(lo+hi-r)/2,a=p[0][0],z=p.at(-1)[0]-a||1;
  const X=t=>8+(t-a)/z*(w-16),Y=n=>28+(1-(n-lb)/r)*(h-60);
- const d=p.map((x,i)=>i?`H${X(x[0]).toFixed(1)}V${Y(x[1]).toFixed(1)}`:`M${X(x[0]).toFixed(1)} ${Y(x[1]).toFixed(1)}`).join('');
+ const d=p.map((x,i)=>`${i?'L':'M'}${X(x[0]).toFixed(1)} ${Y(x[1]).toFixed(1)}`).join('');
  const dt=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'numeric',timeZone:'Asia/Baghdad'});
- s.innerHTML=`<path d="${d}V${h-24}H8Z" fill="#ffffff1f"/><path d="${d}" fill="none" stroke="#ffc53d" stroke-width="3" stroke-linejoin="round"/><g fill="#fff" font-size="13" direction="ltr"><text x="8" y="16">${f(lo)} – ${f(hi)}</text><text x="8" y="${h-6}">${dt(a)}</text><text x="${w-8}" y="${h-6}" text-anchor="end">${dt(p.at(-1)[0])}</text></g>`}
+ s.innerHTML=`<path d="${d}V${h-24}H8Z" fill="#FFD21F24"/><path d="${d}" fill="none" stroke="#FFD21F" stroke-width="3" stroke-linejoin="round"/><circle cx="${X(p.at(-1)[0])}" cy="${Y(p.at(-1)[1])}" r="5" fill="#FFD21F"/><g fill="#FFF8DC" font-size="13" direction="ltr"><text x="8" y="16">${f(lo)} – ${f(hi)}</text><text x="8" y="${h-6}">${dt(a)}</text><text x="${w-8}" y="${h-6}" text-anchor="end">${dt(p.at(-1)[0])}</text></g>`}
 function conv(){const c=cur(),k=$('cur').value,n=parseFloat($('amt').value.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-0x660).replace(/[,،٬]/g,''));if(!c)return;
  if(!(n>=0)){$('out').textContent='اكتب مبلغ صحيح';return}const u=c.sell/100;
  $('out').textContent=k==='IQD'?`${(n/u).toLocaleString('en-US',{maximumFractionDigits:2})} دولار`:`${f(k==='USD'?n*u:n/D.world.rates[k]*u)} دينار`}
