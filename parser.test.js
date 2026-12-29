@@ -1,0 +1,21 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { parsePost } from './parser.js';
+const r = s => parsePost(s).rates;
+test('مدن', () => assert.deepEqual(r('اسعار الدولار\nبغداد 169,000\nأربيل ١٦٨٬٥٠٠'), { baghdad: { sell: 169000 }, erbil: { sell: 168500 } }));
+test("أشكال أخرى", () => { const o = n => ({ sell: n });
+  assert.deepEqual(r("167,000 بغداد"), { baghdad: o(167000) });
+  assert.deepEqual(r("🟢 البصره\nالنجف\nكربلاء \n167,100"), { basra: o(167100), najaf: o(167100), karbala: o(167100) });
+  assert.deepEqual(r("168100طلب\n168150عرض\nبصرة"), { basra: { sell: 168150, buy: 168100 } });
+  assert.deepEqual(r("بصر ة  معروض\n168200"), { basra: o(168200) });
+  assert.deepEqual(r("السموأل 167.150"), { baghdad: o(167150) }); });
+test('بيع وشراء', () => assert.deepEqual(r('بورصة الكفاح\nبيع 169,000\nشراء 168,900'), { baghdad: { sell: 169000, buy: 168900 } }));
+test('اعلان فيه سعر', () => assert.equal(parsePost('خصم اليوم! السعر 150,000 دينار بدل 200 دولار').skip, 'إعلان'));
+test('سعر بضاعة', () => assert.ok(parsePost('حذاء جديد 150,000 دينار').skip));
+test('بدون رقم', () => assert.ok(parsePost('الدولار يرتفع').skip));
+test('صيغة القناة', () => {
+  assert.deepEqual(r('كفاح \n168.800 طلب'), { baghdad: { sell: 168800 } });
+  assert.deepEqual(r('سلێمانی \n\n168.400 ع\n\n168.350 ط\n\nدەیی عشرات ستاندارد'), { sulaymaniyah: { sell: 168400, buy: 168350 } });
+  assert.deepEqual(r('کفاح  168.250 ط\n\nبغداد 168.300 عرض\n\nحارثية 168.300عرض'), { baghdad: { sell: 168300, buy: 168250 } });
+  assert.deepEqual(r('كفاح  168.450ع  169.400ط'), { baghdad: { sell: 168450 } });
+  assert.deepEqual(r('سلمانيه\n168،450'), { sulaymaniyah: { sell: 168450 } });
+});
+test('رابط مع سعر', () => assert.equal(parsePost('بغداد 168.400 تابعنا https://t.me/x').skip, 'إعلان'));

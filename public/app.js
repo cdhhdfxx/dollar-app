@@ -1,0 +1,31 @@
+{
+const $=i=>document.getElementById(i),f=n=>Math.round(n).toLocaleString('en-US'),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const names={EUR:'يورو',GBP:'باوند بريطاني',TRY:'ليرة تركية',SAR:'ريال سعودي',AED:'درهم إماراتي',JOD:'دينار أردني',KWD:'دينار كويتي'};
+let D=null,city='baghdad',days=7,failed=false;try{city=localStorage.city||city}catch{}
+const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?'الآن':m<60?`قبل ${m} دقيقة`:m<1440?`قبل ${Math.floor(m/60)} ساعة`:`قبل ${Math.floor(m/1440)} يوم`};
+const chg=c=>c==null?'':c===0?'بدون تغيير':c>0?`▲ ارتفع ${f(c)}`:`▼ انخفض ${f(-c)}`;
+const cur=()=>D?.cities.find(c=>c.key===city)||D?.cities[0];
+function chart(){const s=$('chart'),c=cur(),w=s.clientWidth,h=170;s.innerHTML='';if(!c||!w)return;
+ const from=Date.now()-days*864e5,p=c.history.filter(x=>x[0]>=from);if(p.length<2){s.innerHTML=`<text x="${w/2}" y="85" fill="#fff" font-size="14" text-anchor="middle">لا توجد أسعار كافية لهذه الفترة</text>`;return}
+ const v=p.map(x=>x[1]),lo=Math.min(...v),hi=Math.max(...v),r=hi-lo||1,a=p[0][0],z=p.at(-1)[0]-a||1;
+ const X=t=>8+(t-a)/z*(w-16),Y=n=>28+(1-(n-lo)/r)*(h-60);
+ const d=p.map((x,i)=>i?`H${X(x[0]).toFixed(1)}V${Y(x[1]).toFixed(1)}`:`M${X(x[0]).toFixed(1)} ${Y(x[1]).toFixed(1)}`).join('');
+ const dt=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'numeric',timeZone:'Asia/Baghdad'});
+ s.innerHTML=`<path d="${d}V${h-24}H8Z" fill="#ffffff1f"/><path d="${d}" fill="none" stroke="#ffc53d" stroke-width="3" stroke-linejoin="round"/><g fill="#fff" font-size="13" direction="ltr"><text x="8" y="16">${f(lo)} – ${f(hi)}</text><text x="8" y="${h-6}">${dt(a)}</text><text x="${w-8}" y="${h-6}" text-anchor="end">${dt(p.at(-1)[0])}</text></g>`}
+function conv(){const c=cur(),k=$('cur').value,n=parseFloat($('amt').value.replace(/[٠-٩]/g,d=>d.charCodeAt(0)-0x660).replace(/[,،٬]/g,''));if(!c)return;
+ if(!(n>=0)){$('out').textContent='اكتب مبلغ صحيح';return}const u=c.sell/100;
+ $('out').textContent=k==='IQD'?`${(n/u).toLocaleString('en-US',{maximumFractionDigits:2})} دولار`:`${f(k==='USD'?n*u:n/D.world.rates[k]*u)} دينار`}
+function draw(){const c=cur();$('fresh').textContent=failed?'لا يوجد اتصال':'';if(!c){$('lab').textContent=failed?'تعذر تحميل الأسعار، نحاول مرة ثانية':'لا توجد أسعار بعد';return}
+ $('lab').textContent=`100 دولار في ${c.name}`;$('price').innerHTML=`${f(c.sell)} <small>دينار</small>`;$('chg').textContent=chg(c.change);$('when').textContent=`${Date.now()-c.t>864e5?'السعر قديم، ':''}آخر تحديث ${ago(c.t)}`+(c.buy&&c.buy!==c.sell?`، الشراء ${f(c.buy)}`:'');
+ $('cities').innerHTML=D.cities.map(x=>`<button class="row" data-c="${esc(x.key)}" aria-pressed="${x===c}"><span>${esc(x.name)}</span><b>${f(x.sell)}</b><small>${ago(x.t)}</small><small class="${x.change>0?'up':x.change<0?'down':''}">${chg(x.change)}</small></button>`).join('');
+ const W=Object.entries(D.world?.rates||{}).filter(([k,v])=>names[k]&&v>0);$('wsec').hidden=!W.length;
+ $('world').innerHTML=W.map(([k,v])=>`<div class="row"><span>${names[k]}</span><b>${f(c.sell/v)}</b></div>`).join('');
+ $('gsec').hidden=!D.gold;if(D.gold)$('gold').innerHTML=[24,22,21,18].map(k=>`<div class="row"><span>عيار ${k}</span><b>${f(D.gold.ounce/31.1035*5*k/24*c.sell/100)}</b></div>`).join('');
+ const o=$('cur').value||'USD',opt=[['USD','دولار إلى دينار'],['IQD','دينار إلى دولار'],...W.map(([k])=>[k,`${names[k]} إلى دينار`])];$('cur').innerHTML=opt.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');$('cur').value=opt.some(x=>x[0]===o)?o:'USD';
+ $('foot').innerHTML=`مصدر سعر الدولار: قناة <bdi>@${esc(D.source)}</bdi> على تيليگرام. العملات: <a href="https://www.exchangerate-api.com" style="color:inherit">Rates By Exchange Rate API</a>. الأسعار للاطلاع، تأكد من الصراف قبل البيع أو الشراء.`;
+ $('spans').innerHTML=[[1,'يوم'],[7,'أسبوع'],[30,'شهر']].map(([n,t])=>`<button data-d="${n}" aria-pressed="${n===days}">${t}</button>`).join('');conv();chart()}
+async function load(){try{const r=await fetch('/api/rates');if(!r.ok)throw 0;D=await r.json();failed=false}catch{failed=true}draw()}
+$('cities').onclick=e=>{const b=e.target.closest('[data-c]');if(b){city=b.dataset.c;try{localStorage.city=city}catch{}draw();scrollTo({top:0})}};
+$('spans').onclick=e=>{const b=e.target.closest('[data-d]');if(b){days=+b.dataset.d;draw()}};
+$('amt').oninput=conv;$('cur').onchange=conv;const ro=new ResizeObserver(chart);ro.observe($('chart'));load();setInterval(load,30000);
+}

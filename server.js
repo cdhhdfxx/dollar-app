@@ -1,0 +1,167 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { CITIES, MIN, MAX, parsePost, readChannel } from './parser.js';
+
+const env = process.env, ROOT = import.meta.dirname;
+const CHANNEL = env.CHANNEL || 'borsat_alkfah', PORT = env.PORT || 3000;
+const EVERY = Math.max(30, +env.POLL_SECONDS || 60) * 1000, MAX_JUMP = 0.03;
+const FILE = env.DATA_FILE || path.join(ROOT, 'data', 'db.json');
+const ONCE = process.argv.includes('--once'); // فحص واحد ثم بناء موقع ثابت (GitHub Pages)
+if (!/^\w{4,40}$/.test(CHANNEL)) throw new Error('اسم القناة غير صحيح');
+const HOST = env.HOST || '127.0.0.1'; // للإنترنت: ضع أمامه HTTPS (مثل Caddy)
+const PASS = env.ADMIN_PASSWORD || '';
+
+fs.mkdirSync(path.dirname(FILE), { recursive: true });
+if (PASS && PASS.length < 12) throw new Error('ADMIN_PASSWORD لازم 12 حرف أو أكثر');
+let db = { history: [], pending: [], posts: {}, world: null, gold: null };
+if (fs.existsSync(FILE)) db = { ...db, ...JSON.parse(fs.readFileSync(FILE, 'utf8')) };
+const save = () => { fs.writeFileSync(FILE + '.tmp', JSON.stringify(db)); fs.renameSync(FILE + '.tmp', FILE); };
+const status = { lastOk: null, error: null };
+const hash = s => createHash('sha256').update(s).digest('hex');
+
+const get = async url => {
+  const r = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(20000), headers: { 'user-agent': 'Mozilla/5.0 (rates reader)' } });
+  if (!r.ok) throw new Error(`${new URL(url).host}: HTTP ${r.status}`);
+  const chunks = []; let size = 0;
+  for await (const c of r.body) { if ((size += c.length) > 3e6) throw new Error('رد كبير غير طبيعي'); chunks.push(c); }
+  return Buffer.concat(chunks).toString('utf8');
+};
+const num = (n, lo, hi) => typeof n === 'number' && n >= lo && n <= hi;
+const add = e => { db.history.push(e); db.history.sort((a, b) => a.t - b.t); };
+
+function ingest(posts) {
+  const parsed = posts.sort((a, b) => a.t - b.t).map(p => ({ ...p, h: hash(p.text), res: parsePost(p.text) }));
+  // أول تشغيل: الوسيط مرجع حتى لا يصبح أول رقم خاطئ هو الأساس
+  const all = parsed.flatMap(p => Object.values(p.res.rates || {}).map(r => r.sell)).sort((a, b) => a - b);
+  const median = all[all.length >> 1];
+  let changed = false;
+  for (const p of parsed) {
+    if (db.posts[p.id]?.h === p.h) continue;
+    changed = true;
+    db.history = db.history.filter(e => e.id !== p.id); // منشور معدّل
+    db.pending = db.pending.filter(e => e.id !== p.id);
+    let verdict = p.res.skip || 'نُشر';
+    for (const [city, r] of Object.entries(p.res.rates || {})) {
+      const e = { id: p.id, t: p.t, city, sell: r.sell, buy: r.buy ?? null };
+      const ref = db.history.findLast(x => x.city === city && x.t <= p.t)?.sell ?? median;
+      const odd = Math.abs(e.sell - ref) / ref > MAX_JUMP || (e.buy && Math.abs(e.sell - e.buy) / e.sell > MAX_JUMP);
+      // بدون لوحة تحكم: القفزة الكبيرة تُقبل فقط إذا أكدها منشور ثانٍ بسعر قريب
+      const twin = ONCE && db.pending.find(x => x.city === city && x.id !== p.id && Math.abs(x.sell - e.sell) / e.sell < 0.01);
+      if (odd && twin) { db.pending = db.pending.filter(x => x.city !== city); add(twin); add(e); }
+      else if (odd) { db.pending.push(e); verdict = 'ينتظر المراجعة'; } else add(e);
+    }
+    db.posts[p.id] = { h: p.h, t: p.t, verdict, ...(ONCE ? {} : { text: p.text.slice(0, 160) }) };
+  }
+  const old = Date.now() - 400 * 864e5;
+  db.history = db.history.filter(e => e.t > old);
+  for (const id of Object.keys(db.posts).map(Number).sort((a, b) => b - a).slice(500)) delete db.posts[id];
+  if (changed) save();
+}
+
+async function poll() {
+  try {
+    const base = `https://t.me/s/${CHANNEL}`;
+    let posts = readChannel(await get(base), CHANNEL);
+    if (!posts.length) throw new Error('لم أجد منشورات في صفحة القناة');
+    if (!Object.keys(db.posts).length) for (let i = 0; i < 8; i++) { // تاريخ للرسم البياني
+      const more = readChannel(await get(`${base}?before=${Math.min(...posts.map(p => p.id))}`), CHANNEL);
+      if (!more.length) break;
+      posts = more.concat(posts);
+    }
+    ingest([...new Map(posts.map(p => [p.id, p])).values()]);
+    status.lastOk = Date.now(); status.error = null;
+  } catch (e) { status.error = e.cause?.message || e.message; console.error('القناة:', status.error); }
+}
+async function world() {
+  try {
+    const j = JSON.parse(await get('https://open.er-api.com/v6/latest/USD'));
+    if (j.result === 'success') db.world = { t: Number(j.time_last_update_unix) * 1000 || Date.now(), rates: Object.fromEntries(['EUR', 'GBP', 'TRY', 'SAR', 'AED', 'JOD', 'KWD'].filter(k => num(j.rates?.[k], 0.01, 10000)).map(k => [k, j.rates[k]])) };
+  } catch (e) { console.error('العملات:', e.cause?.message || e.message); }
+  try {
+    const j = JSON.parse(await get('https://api.gold-api.com/price/XAU'));
+    if (num(j.price, 500, 20000)) db.gold = { t: Date.parse(j.updatedAt) || Date.now(), ounce: j.price };
+  } catch (e) { console.error('الذهب:', e.cause?.message || e.message); }
+  save();
+}
+
+const day = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad' }).format(t);
+export function publicData() {
+  const cities = [];
+  for (const [key, [name]] of Object.entries(CITIES)) {
+    const h = db.history.filter(e => e.city === key), last = h.at(-1);
+    if (!last) continue;
+    const prev = h.findLast(e => day(e.t) < day(last.t));
+    cities.push({ key, name, sell: last.sell, buy: last.buy, t: last.t, change: prev ? last.sell - prev.sell : null,
+      history: h.slice(-400).map(e => [e.t, e.sell]) });
+  }
+  return { cities, world: db.world, gold: db.gold, source: CHANNEL };
+}
+
+const fails = new Map();
+function auth(req) {
+  const ip = req.socket.remoteAddress, f = fails.get(ip);
+  if (f && f.n >= 10 && Date.now() - f.t < 6e5) return 429;
+  const ok = timingSafeEqual(Buffer.from(hash(String(req.headers['x-admin'] || ''))), Buffer.from(hash(encodeURIComponent(PASS))));
+  if (ok) { fails.delete(ip); return 200; }
+  if (fails.size > 5000) fails.clear();
+  fails.set(ip, { n: (f && Date.now() - f.t < 6e5 ? f.n : 0) + 1, t: Date.now() });
+  return 401;
+}
+const body = async req => { let s = ''; for await (const c of req) { s += c; if (s.length > 5000) throw new Error('كبير'); } return JSON.parse(s || '{}'); };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const ASSETS = ['app.js', 'arabic.woff2', 'latin.woff2', 'FONT-LICENSE.txt', 'icon.svg', 'app.webmanifest'];
+const FILES = { '/': 'index.html', '/admin': 'admin.html', '/admin.js': 'admin.js', ...Object.fromEntries(ASSETS.map(f => ['/' + f, f])) };
+const SAFE = { 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'cross-origin-resource-policy': 'same-origin' };
+
+const server = http.createServer(async (req, res) => {
+  const json = (o, c = 200) => { res.writeHead(c, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
+  for (const [k, v] of Object.entries(SAFE)) res.setHeader(k, v);
+  try {
+    if (!['GET', 'HEAD', 'POST'].includes(req.method)) return json({ error: 'غير مسموح' }, 405);
+    const { pathname: p } = new URL(req.url, 'http://x');
+    if (p === '/api/rates') return json(publicData());
+    if (p === '/api/admin') {
+      if (!PASS) return json({ error: 'شغّل السيرفر مع ADMIN_PASSWORD أولاً' }, 403);
+      const a = auth(req); if (a !== 200) return json({ error: a === 429 ? 'محاولات كثيرة، انتظر 10 دقائق' : 'كلمة المرور غير صحيحة' }, a);
+      if (req.method === 'POST') {
+        const b = await body(req);
+        if (b.action === 'set') {
+          const n = +b.sell;
+          if (!Object.hasOwn(CITIES, b.city) || !(n >= MIN && n <= MAX)) return json({ error: `السعر لازم بين ${MIN} و ${MAX}` }, 400);
+          add({ id: 0, t: Date.now(), city: b.city, sell: n, buy: null });
+        } else if (b.action === 'approve' || b.action === 'reject') {
+          const e = db.pending.find(x => x.id === b.id && x.city === b.city);
+          if (!e) return json({ error: 'غير موجود' }, 404);
+          db.pending = db.pending.filter(x => x !== e);
+          if (b.action === 'approve') add(e);
+          if (db.posts[e.id]) db.posts[e.id].verdict = b.action === 'approve' ? 'نُشر بموافقتك' : 'مرفوض';
+        } else return json({ error: 'أمر غير معروف' }, 400);
+        save();
+      }
+      return json({ status, pending: db.pending, cities: Object.entries(CITIES).map(([k, [n]]) => [k, n]),
+        posts: Object.entries(db.posts).map(([id, x]) => ({ id: +id, t: x.t, verdict: x.verdict, text: x.text })).sort((a, b) => b.t - a.t).slice(0, 40) });
+    }
+    if (!Object.hasOwn(FILES, p)) return json({ error: 'غير موجود' }, 404);
+    const f = path.join(ROOT, 'public', FILES[p]);
+    res.writeHead(200, { 'content-type': TYPES[path.extname(f)] }); res.end(fs.readFileSync(f));
+  } catch (e) { console.error(e); if (!res.headersSent) json({ error: 'خطأ' }, 500); }
+});
+
+if (ONCE) {
+  await Promise.all([poll(), world()]);
+  if (status.error) process.exit(1); // الموقع يبقى على آخر نسخة، وGitHub يرسل تنبيه
+  const site = path.join(ROOT, 'site');
+  fs.mkdirSync(site, { recursive: true });
+  for (const f of [...ASSETS, 'index.html']) fs.copyFileSync(path.join(ROOT, 'public', f), path.join(site, f));
+  const js = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8'), api = "fetch('/api/rates')";
+  if (!js.includes(api)) throw new Error('app.js تغيّر: لم أجد عنوان الأسعار');
+  fs.writeFileSync(path.join(site, 'app.js'), js.replace(api, "fetch('rates.json',{cache:'no-cache'})"));
+  fs.writeFileSync(path.join(site, 'rates.json'), JSON.stringify(publicData()));
+  console.log(`تم: ${publicData().cities.length} مدينة، ${db.pending.length} سعر مشكوك به`);
+} else {
+  server.requestTimeout = 15000; server.listen(PORT, HOST, () => console.log(`http://localhost:${PORT}`));
+  const loop = async () => { await poll(); setTimeout(loop, EVERY); };
+  loop(); world(); setInterval(world, 36e5);
+}
