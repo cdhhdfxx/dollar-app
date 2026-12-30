@@ -4,6 +4,7 @@ import path from 'node:path';
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { CITIES, MIN, MAX, parsePost, readChannel } from './parser.js';
+import { addOunce, publicGold } from './gold.js';
 
 const env = process.env, ROOT = import.meta.dirname;
 const CHANNEL = env.CHANNEL || 'borsat_alkfah', PORT = env.PORT || 3000;
@@ -84,7 +85,7 @@ async function world() {
   } catch (e) { console.error('العملات:', e.cause?.message || e.message); }
   try {
     const j = JSON.parse(await get('https://api.gold-api.com/price/XAU'));
-    if (num(j.price, 500, 20000)) db.gold = { t: Date.parse(j.updatedAt) || Date.now(), ounce: j.price };
+    db.gold = addOunce(db.gold, j.price, Date.parse(j.updatedAt));
   } catch (e) { console.error('الذهب:', e.cause?.message || e.message); }
   save();
 }
@@ -99,7 +100,7 @@ export function publicData() {
     cities.push({ key, name, sell: last.sell, buy: last.buy, t: last.t, change: prev ? last.sell - prev.sell : null,
       history: h.slice(-400).map(e => [e.t, e.sell]) });
   }
-  return { cities, world: db.world, gold: db.gold };
+  return { cities, world: db.world, gold: publicGold(db.gold) };
 }
 
 const fails = new Map();
@@ -118,7 +119,7 @@ async function auth(req) {
 }
 const body = async req => { let s = ''; for await (const c of req) { s += c; if (s.length > 5000) throw new Error('كبير'); } return JSON.parse(s || '{}'); };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
-const ASSETS = ['app.js', 'arabic.woff2', 'latin.woff2', 'changa.woff2', 'FONT-LICENSE.txt', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'app.webmanifest'];
+const ASSETS = ['app.js', 'arabic.woff2', 'latin.woff2', 'changa.woff2', 'FONT-LICENSE.txt', 'icon.svg', 'chevron.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'app.webmanifest'];
 const FILES = { '/': 'index.html', '/admin': 'admin.html', '/admin.js': 'admin.js', ...Object.fromEntries(ASSETS.map(f => ['/' + f, f])) };
 const SAFE = { 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'cross-origin-resource-policy': 'same-origin' };
 
