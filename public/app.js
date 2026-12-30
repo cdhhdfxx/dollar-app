@@ -1,7 +1,7 @@
 {
 const $=i=>document.getElementById(i),f=n=>Math.round(n).toLocaleString('en-US'),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const names={EUR:'يورو',GBP:'باوند بريطاني',TRY:'ليرة تركية',SAR:'ريال سعودي',AED:'درهم إماراتي',JOD:'دينار أردني',KWD:'دينار كويتي'};
-let D=null,spot=null,city='baghdad',days=30,failed=false;try{city=localStorage.city||city}catch{}
+let D=null,spot=null,city='baghdad',days=30,failed=false,more=false;try{city=localStorage.city||city}catch{}
 // نكتب بالصفحة فقط إذا تغيّر المحتوى، حتى التحديث ما يقطع على المستخدم
 const last={},put=(id,h)=>{if(last[id]!==h){last[id]=h;$(id).innerHTML=h}};
 const ar=(n,a,b,c)=>n===1?a:n===2?b:`${n} ${n<=10?c:a}`;
@@ -37,8 +37,11 @@ function draw(){const c=cur();if(!c){$('lab').textContent=failed?'تعذر تح�
  $('when').textContent=(failed?'لا يوجد اتصال، ':old(c)?'السعر قديم، ':'')+`آخر تحديث ${ago(c.t)}`+(c.buy&&c.buy!==c.sell?`، الشراء ${f(c.buy)}`:'');
  put('city',D.cities.map(x=>`<option value="${esc(x.key)}">${esc(x.name)}</option>`).join(''));$('city').value=c.key;
  const row=(x,o)=>`<button class="row" data-c="${esc(x.key)}" aria-pressed="${x===c}"><span>${esc(x.name)}</span><b>${f(x.sell)}</b>${o?`<small>${ago(x.t)}</small>`:`<small class="${dir(x.change)}">${x.change?`${arrow(x.change)} ${f(Math.abs(x.change))}`:'ثابت'}</small>`}</button>`;
- const now=D.cities.filter(x=>!old(x)),was=D.cities.filter(old).sort((a,b)=>b.t-a.t);
- put('cities',now.map(x=>row(x)).join('')+(was.length?`<h3>آخر سعر منشور قبل أكثر من يوم</h3>${was.map(x=>row(x,1)).join('')}`:''));
+ // أول ثلاث مدن دائماً ظاهرة، والباقي خلف زر عرض المزيد
+ const top=['baghdad','erbil','basra'].map(k=>D.cities.find(x=>x.key===k)).filter(Boolean),rest=D.cities.filter(x=>!top.includes(x));
+ const now=rest.filter(x=>!old(x)),was=rest.filter(old).sort((a,b)=>b.t-a.t);
+ put('cities',top.map(x=>row(x,old(x))).join('')+(!more?`<div class="peek" inert aria-hidden="true">${[...now,...was].slice(0,2).map(x=>row(x,old(x))).join('')}</div>`:now.map(x=>row(x)).join('')+(was.length?`<h3>آخر سعر منشور قبل أكثر من يوم</h3>${was.map(x=>row(x,1)).join('')}`:'')));
+ $('more').hidden=!rest.length;$('more').setAttribute('aria-expanded',more);$('more').textContent=more?'عرض أقل':`عرض المزيد (${rest.length})`;
  $('gcity').textContent=$('wcity').textContent=c.name;gold();
  const W=Object.entries(D.world?.rates||{}).filter(([k,v])=>names[k]&&v>0),k=$('cur').value||'USD';
  put('cur',[['USD','دولار إلى دينار'],['IQD','دينار إلى دولار'],...W.map(([k])=>[k,`${names[k]} إلى دينار`])].map(([k,n])=>`<option value="${k}">${n}</option>`).join(''));
@@ -60,6 +63,7 @@ function view(){const h=location.hash.slice(1),v=['dollar','gold','convert'].inc
  for(const a of document.querySelectorAll('nav a')){const on=a.dataset.v===v;$('v-'+a.dataset.v).hidden=!on;if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}scrollTo(0,0);chart()}
 $('city').onchange=e=>pick(e.target.value);
 $('cities').onclick=e=>{const b=e.target.closest('[data-c]');if(b){pick(b.dataset.c);scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}};
+$('more').onclick=()=>{more=!more;draw();if(!more)$('ctitle').scrollIntoView({block:'center'})};
 $('spans').onclick=e=>{const b=e.target.closest('[data-d]');if(b){days=+b.dataset.d;draw()}};
 $('world').onclick=e=>{const b=e.target.closest('[data-k]');if(b){$('cur').value=b.dataset.k;conv();rates();scrollTo({top:0})}};
 $('amt').oninput=conv;$('amt').onfocus=e=>e.target.select();$('cur').onchange=()=>{conv();rates()};
