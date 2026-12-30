@@ -32,3 +32,14 @@ test('الذهب: معادلة المثقال', () => {
   assert.equal(Math.round(m(3545.820068, 24, 168400)), 959886);
   assert.equal(Math.round(m(3545.820068, 21, 168400)), 839900);
 });
+
+test('الذهب الحي: يقبل السعر الأحدث ويرفض الخاطئ', () => {
+  const src = fs.readFileSync('public/app.js', 'utf8').match(/const bday=[\s\S]*?(?=\nconst cur=)/)[0];
+  const live = vm.runInNewContext(src + ';liveGold');
+  const g = { t: T, ounce: 3500, change: 10 }, j = (price, t) => ({ price, updatedAt: new Date(t).toISOString() });
+  assert.deepEqual({ ...live(g, j(3504, T + H), T + H) }, { t: T + H, ounce: 3504, change: 14 });
+  assert.equal(live(g, j(3504, T + 12 * H), T + 12 * H).change, 4); // يوم جديد ببغداد
+  assert.equal(live({ ...g, change: null }, j(3504, T + H), T + H).change, null);
+  for (const bad of [null, {}, j('3504', T + H), j(35, T + H), j(4200, T + H), j(3504, T - H), j(3504, T + 24 * H), { price: 3504, updatedAt: '<b>' }]) assert.equal(live(g, bad, T + H), g);
+  assert.equal(live(null, j(3504, T), T), null);
+});
