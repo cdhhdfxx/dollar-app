@@ -5,6 +5,7 @@ let D=null,city='baghdad',days=7,failed=false;try{city=localStorage.city||city}c
 const ar=(n,a,b,c)=>n===1?a:n===2?b:`${n} ${n<=10?c:a}`;
 const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<1?'الآن':m<60?`قبل ${ar(m,'دقيقة','دقيقتين','دقائق')}`:m<1440?`قبل ${ar(Math.floor(m/60),'ساعة','ساعتين','ساعات')}`:`قبل ${ar(Math.floor(m/1440),'يوم','يومين','أيام')}`};
 const chg=c=>c==null?'':c===0?'بدون تغيير':c>0?`▲ ارتفع ${f(c)}`:`▼ انخفض ${f(-c)}`;
+const mithqal=(oz,k,usd)=>oz/31.1035*5*k/24*usd/100;
 const cur=()=>D?.cities.find(c=>c.key===city)||D?.cities[0];
 function chart(){const s=$('chart'),c=cur(),w=s.clientWidth,h=170;s.innerHTML='';if(!c||!w)return;
  const from=Date.now()-days*864e5,p=c.history.filter(x=>x[0]>=from);if(p.length<2){s.innerHTML=`<text x="${w/2}" y="85" fill="#FFF8DC" font-size="14" text-anchor="middle">لا توجد أسعار كافية لهذه الفترة</text>`;return}
@@ -21,7 +22,9 @@ function draw(){const c=cur();$('fresh').textContent=failed?'لا يوجد ات�
  $('cities').innerHTML=D.cities.map(x=>`<button class="row" data-c="${esc(x.key)}" aria-pressed="${x===c}"><span>${esc(x.name)}</span><b>${f(x.sell)}</b><small>${ago(x.t)}</small><small class="${x.change>0?'up':x.change<0?'down':''}">${chg(x.change)}</small></button>`).join('');
  const W=Object.entries(D.world?.rates||{}).filter(([k,v])=>names[k]&&v>0);$('wsec').hidden=!W.length;
  $('world').innerHTML=W.map(([k,v])=>`<div class="row"><span>${names[k]}</span><b>${f(c.sell/v)}</b></div>`).join('');
- $('gsec').hidden=!D.gold;if(D.gold)$('gold').innerHTML=[24,22,21,18].map(k=>`<div class="row"><span>عيار ${k}</span><b>${f(D.gold.ounce/31.1035*5*k/24*c.sell/100)}</b></div>`).join('');
+ const g=D.gold;$('gsec').hidden=!g;if(g){const x=g.change,n=Math.abs(x).toLocaleString('en-US',{maximumFractionDigits:1});
+ $('oz').innerHTML=`<div class="row"><span>الأونصة</span><b><bdi dir="ltr">$${g.ounce.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</bdi></b><small>${ago(g.t)}</small><small class="${x>0?'up':x<0?'down':''}">${x==null?'':x===0?'بدون تغيير':`${x>0?'▲ ارتفعت':'▼ انخفضت'} ${n} دولار`}</small></div>`;
+ $('gcity').textContent=c.name;$('gold').innerHTML=[24,22,21,18].map(k=>`<div class="row"><span>عيار ${k}</span><b>${f(mithqal(g.ounce,k,c.sell))}</b></div>`).join('')}
  const o=$('cur').value||'USD',opt=[['USD','دولار إلى دينار'],['IQD','دينار إلى دولار'],...W.map(([k])=>[k,`${names[k]} إلى دينار`])];$('cur').innerHTML=opt.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');$('cur').value=opt.some(x=>x[0]===o)?o:'USD';
  $('spans').innerHTML=[[1,'يوم'],[7,'أسبوع'],[30,'شهر']].map(([n,t])=>`<button data-d="${n}" aria-pressed="${n===days}">${t}</button>`).join('');conv();chart()}
 async function load(){try{const r=await fetch('/api/rates');if(!r.ok)throw 0;D=await r.json();failed=false}catch{failed=true}draw()}

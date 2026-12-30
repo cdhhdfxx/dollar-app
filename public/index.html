@@ -16,7 +16,7 @@ header,main,footer{padding-inline:max(16px,calc(50vw - 340px))}
 header{background:var(--black);color:var(--cream);border-bottom:1px solid var(--line);padding-block:18px 0}
 h1{display:flex;align-items:center;gap:10px;font:800 34px/1.4 Changa,"Readex Pro",Tahoma,sans-serif;margin:0}h1 svg{width:38px;height:38px;fill:var(--yellow)}h2{font:800 25px/1.4 Changa,"Readex Pro",Tahoma,sans-serif;margin:32px 0 4px}
 #top{display:flex;justify-content:space-between;align-items:center;gap:12px}
-#lab{margin:16px 0 0}#price{font-size:clamp(46px,14vw,76px);font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+h3{font-size:17px;font-weight:600;margin:18px 0 0}#lab{margin:16px 0 0}#price{font-size:clamp(46px,14vw,76px);font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
 #price small{font-size:20px;font-weight:400}#meta{display:flex;align-items:center;margin-top:8px;flex-wrap:wrap;gap:6px 12px;font-size:14px}
 #chg{font-weight:600;background:var(--yellow);color:var(--black);border-radius:99px;padding:3px 14px}#chg:empty{display:none}#chart{display:block;width:100%;height:170px;margin-top:10px}
 button,input,select{font:inherit;color:inherit;min-height:44px}
@@ -38,6 +38,6 @@ footer{padding-block:28px;color:var(--soft);font-size:14px}[hidden]{display:none
 <h2>الدولار حسب المدينة</h2><p class="note">سعر 100 دولار بالدينار، والتغيّر عن آخر سعر منشور بيوم قبله</p><div id="cities"></div>
 <h2>حاسبة التحويل</h2><div id="conv"><label>المبلغ<input id="amt" inputmode="decimal" value="100"></label><label>من<select id="cur"></select></label><p id="out" aria-live="polite"></p></div>
 <section id="wsec"><h2>عملات أخرى</h2><p class="note">سعر 100 وحدة بالدينار، محسوب من السعر العالمي وسعر الدولار في المدينة المختارة</p><div id="world"></div></section>
-<section id="gsec"><h2>الذهب</h2><p class="note">سعر المثقال (5 غرام) محسوب من السعر العالمي، بدون أجور الصياغة</p><div id="gold"></div></section>
+<section id="gsec"><h2>الذهب</h2><h3>السعر العالمي</h3><div id="oz"></div><h3>السعر المحلي التقريبي</h3><p class="note">سعر المثقال (5 غرام) بالدينار، محسوب من الأونصة العالمية وسعر الدولار في <span id="gcity"></span>. سعر الصايغ يختلف حسب نوع الذهب والصياغة.</p><div id="gold"></div></section>
 </main><footer>الأسعار للاطلاع، تأكد من الصراف قبل البيع أو الشراء.</footer>
 <script src="app.js"></script></body></html>

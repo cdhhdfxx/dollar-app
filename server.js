@@ -4,6 +4,7 @@ import path from 'node:path';
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { CITIES, MIN, MAX, parsePost, readChannel } from './parser.js';
+import { addOunce, publicGold } from './gold.js';
 
 const env = process.env, ROOT = import.meta.dirname;
 const CHANNEL = env.CHANNEL || 'borsat_alkfah', PORT = env.PORT || 3000;
@@ -84,7 +85,7 @@ async function world() {
   } catch (e) { console.error('العملات:', e.cause?.message || e.message); }
   try {
     const j = JSON.parse(await get('https://api.gold-api.com/price/XAU'));
-    if (num(j.price, 500, 20000)) db.gold = { t: Date.parse(j.updatedAt) || Date.now(), ounce: j.price };
+    db.gold = addOunce(db.gold, j.price, Date.parse(j.updatedAt));
   } catch (e) { console.error('الذهب:', e.cause?.message || e.message); }
   save();
 }
@@ -99,7 +100,7 @@ export function publicData() {
     cities.push({ key, name, sell: last.sell, buy: last.buy, t: last.t, change: prev ? last.sell - prev.sell : null,
       history: h.slice(-400).map(e => [e.t, e.sell]) });
   }
-  return { cities, world: db.world, gold: db.gold };
+  return { cities, world: db.world, gold: publicGold(db.gold) };
 }
 
 const fails = new Map();

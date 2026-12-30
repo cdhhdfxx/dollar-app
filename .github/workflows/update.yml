@@ -1,7 +1,7 @@
 name: تحديث الأسعار
 on:
-  schedule: # التوقيت UTC، بغداد = UTC+3: الساعة 10:17 و12:17 و14:17 و16:17 و20:17
-    - cron: '17 7,9,11,13,17 * * *'
+  schedule: # كل ساعة (GitHub ممكن يأخرها أو يفوّت بعضها)
+    - cron: '17 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
