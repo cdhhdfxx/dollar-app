@@ -1,0 +1,57 @@
+name: لوحة التحكم
+on:
+  workflow_dispatch: # يقدر يشغلها صاحب المستودع فقط
+    inputs:
+      action:
+        description: شنو تريد تسوي؟
+        type: choice
+        required: true
+        options:
+          - price سعر الدولار لمدينة
+          - undo إلغاء آخر سعر أدخلته باليد
+          - approve موافقة على سعر مشكوك بيه
+          - official السعر الرسمي (دينار لكل دولار)
+          - gulf سعر مثقال 21 الخليجي
+          - iraqi سعر مثقال 21 العراقي
+          - toman سعر مليون تومان بالدينار
+          - note خبر قصير «ليش تحرك السعر؟»
+          - pause إيقاف القراءة من المصدر
+          - resume تشغيل القراءة من المصدر
+      city:
+        description: المدينة (لأسعار الدولار فقط)
+        type: choice
+        options: [baghdad بغداد, erbil أربيل, basra البصرة, sulaymaniyah السليمانية, mosul الموصل, kirkuk كركوك, duhok دهوك, najaf النجف, karbala كربلاء, babil بابل, nasiriyah الناصرية, diwaniyah الديوانية, samawah السماوة, diyala ديالى]
+      value:
+        description: الرقم أو نص الخبر (الفارغ يمسح الخبر أو التومان)
+        type: string
+permissions: {}
+concurrency: { group: update, cancel-in-progress: false }
+jobs:
+  control:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 5
+    permissions: { contents: write, actions: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: data, path: state }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - run: node control.js
+        env: # القيم تدخل كمتغيرات فقط، حتى ما تنفذ كأوامر
+          DATA_FILE: state/db.json
+          ACTION: ${{ inputs.action }}
+          CITY: ${{ inputs.city }}
+          VALUE: ${{ inputs.value }}
+      - name: حفظ
+        working-directory: state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add db.json
+          git diff --cached --quiet || { git commit -m "Control panel change"; git push origin HEAD:data; }
+      - name: تحديث الموقع
+        run: gh workflow run update.yml --ref main
+        env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }

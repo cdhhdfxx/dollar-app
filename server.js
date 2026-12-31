@@ -4,20 +4,24 @@ import path from 'node:path';
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { CITIES, MIN, MAX, parsePost, readChannel } from './parser.js';
-import { addOunce, publicGold } from './gold.js';
+import { LIMITS, addOunce, day, parseOil, publicGold, withSeed } from './gold.js';
+import { DEFAULTS } from './settings.js';
+import { buildSite } from './build.js';
+import { telegram } from './telegram.js';
 
 const env = process.env, ROOT = import.meta.dirname;
 const CHANNEL = env.CHANNEL || 'borsat_alkfah', PORT = env.PORT || 3000;
 const EVERY = Math.max(30, +env.POLL_SECONDS || 60) * 1000, MAX_JUMP = 0.03;
 const FILE = env.DATA_FILE || path.join(ROOT, 'data', 'db.json');
 const ONCE = process.argv.includes('--once'); // فحص واحد ثم بناء موقع ثابت (GitHub Pages)
+const SEED = JSON.parse(fs.readFileSync(path.join(ROOT, 'seed.json'), 'utf8'));
 if (!/^\w{4,40}$/.test(CHANNEL)) throw new Error('اسم القناة غير صحيح');
 const HOST = env.HOST || '127.0.0.1'; // للإنترنت: ضع أمامه HTTPS (مثل Caddy)
 const PASS = env.ADMIN_PASSWORD || '';
 
 fs.mkdirSync(path.dirname(FILE), { recursive: true });
 if (PASS && PASS.length < 12) throw new Error('ADMIN_PASSWORD لازم 12 حرف أو أكثر');
-let db = { history: [], pending: [], posts: {}, world: null, gold: null };
+let db = { history: [], pending: [], posts: {}, world: null, gold: null, silver: null, oil: null, set: {}, checked: null, tg: null };
 if (fs.existsSync(FILE)) db = { ...db, ...JSON.parse(fs.readFileSync(FILE, 'utf8')) };
 const save = () => { fs.writeFileSync(FILE + '.tmp', JSON.stringify(db)); fs.renameSync(FILE + '.tmp', FILE); };
 const status = { lastOk: null, error: null };
@@ -63,6 +67,7 @@ function ingest(posts) {
 }
 
 async function poll() {
+  if (db.set.paused) { status.error = null; return; } // متوقف من لوحة التحكم
   try {
     const base = `https://t.me/s/${CHANNEL}`;
     let posts = readChannel(await get(base), CHANNEL);
@@ -73,24 +78,26 @@ async function poll() {
       posts = more.concat(posts);
     }
     ingest([...new Map(posts.map(p => [p.id, p])).values()]);
-    status.lastOk = Date.now(); status.error = null;
+    status.lastOk = db.checked = Date.now(); status.error = null;
   } catch (e) { status.error = e.cause?.message || e.message; console.error('القناة:', status.error); }
 }
 async function world() {
   try {
     // مصدر CC0 (ملكية عامة)، لا يشترط ذكره في الموقع
     const j = JSON.parse(await get('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json'));
-    const rates = Object.fromEntries(['EUR', 'GBP', 'TRY', 'SAR', 'AED', 'JOD', 'KWD'].map(k => [k, j.usd?.[k.toLowerCase()]]).filter(([, v]) => num(v, 0.01, 10000)));
+    const rates = Object.fromEntries(['EUR', 'GBP', 'TRY', 'SAR', 'AED', 'KWD', 'QAR', 'BHD', 'OMR', 'JOD', 'EGP', 'CNY', 'INR', 'SEK', 'CAD', 'AUD', 'CHF'].map(k => [k, j.usd?.[k.toLowerCase()]]).filter(([, v]) => num(v, 0.01, 10000)));
     if (Object.keys(rates).length) db.world = { t: Date.parse(j.date) || Date.now(), rates };
   } catch (e) { console.error('العملات:', e.cause?.message || e.message); }
-  try {
-    const j = JSON.parse(await get('https://api.gold-api.com/price/XAU'));
-    db.gold = addOunce(db.gold, j.price, Date.parse(j.updatedAt));
-  } catch (e) { console.error('الذهب:', e.cause?.message || e.message); }
+  for (const [kind, code] of [['gold', 'XAU'], ['silver', 'XAG']]) try {
+    const j = JSON.parse(await get(`https://api.gold-api.com/price/${code}`));
+    db[kind] = withSeed(addOunce(db[kind], j.price, Date.parse(j.updatedAt), Date.now(), LIMITS[kind]), SEED[kind]);
+  } catch (e) { console.error(`${kind}:`, e.cause?.message || e.message); }
+  // برنت اليومي من إدارة معلومات الطاقة الأمريكية (بيانات عامة)، يتأخر كم يوم
+  try { db.oil = parseOil(await get('https://raw.githubusercontent.com/datasets/oil-prices/main/data/brent-daily.csv')); }
+  catch (e) { console.error('النفط:', e.cause?.message || e.message); }
   save();
 }
 
-const day = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad' }).format(t);
 export function publicData() {
   const cities = [];
   for (const [key, [name]] of Object.entries(CITIES)) {
@@ -100,7 +107,8 @@ export function publicData() {
     cities.push({ key, name, sell: last.sell, buy: last.buy, t: last.t, change: prev ? last.sell - prev.sell : null,
       history: h.slice(-400).map(e => [e.t, e.sell]) });
   }
-  return { cities, world: db.world, gold: publicGold(db.gold) };
+  const { paused, ...set } = { ...DEFAULTS, ...db.set };
+  return { cities, world: db.world, gold: publicGold(db.gold), silver: publicGold(db.silver), oil: db.oil, ...set, checked: db.checked };
 }
 
 const fails = new Map();
@@ -119,8 +127,9 @@ async function auth(req) {
 }
 const body = async req => { let s = ''; for await (const c of req) { s += c; if (s.length > 5000) throw new Error('كبير'); } return JSON.parse(s || '{}'); };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
-const ASSETS = ['app.js', 'arabic.woff2', 'latin.woff2', 'changa.woff2', 'FONT-LICENSE.txt', 'icon.svg', 'chevron.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'app.webmanifest'];
-const FILES = { '/': 'index.html', '/admin': 'admin.html', '/admin.js': 'admin.js', ...Object.fromEntries(ASSETS.map(f => ['/' + f, f])) };
+const FILES = { '/': 'index.html', '/admin': 'admin.html', '/admin.js': 'admin.js' };
+for (const f of fs.readdirSync(path.join(ROOT, 'public'))) if (!f.endsWith('.html') && f !== 'admin.js') FILES['/' + f] = f;
+for (const f of ['screen', 'embed']) FILES[`/${f}/`] = f + '.html';
 const SAFE = { 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'cross-origin-resource-policy': 'same-origin' };
 
 const server = http.createServer(async (req, res) => {
@@ -160,13 +169,9 @@ const server = http.createServer(async (req, res) => {
 if (ONCE) {
   await Promise.all([poll(), world()]);
   if (status.error) process.exit(1); // الموقع يبقى على آخر نسخة، وGitHub يرسل تنبيه
-  const site = path.join(ROOT, 'site');
-  fs.mkdirSync(site, { recursive: true });
-  for (const f of [...ASSETS, 'index.html']) fs.copyFileSync(path.join(ROOT, 'public', f), path.join(site, f));
-  const js = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8'), api = "fetch('/api/rates')";
-  if (!js.includes(api)) throw new Error('app.js تغيّر: لم أجد عنوان الأسعار');
-  fs.writeFileSync(path.join(site, 'app.js'), js.replace(api, "fetch('rates.json',{cache:'no-cache'})"));
-  fs.writeFileSync(path.join(site, 'rates.json'), JSON.stringify(publicData()));
+  buildSite(path.join(ROOT, 'public'), path.join(ROOT, 'site'), publicData(), db.history);
+  await telegram(db, publicData());
+  save();
   console.log(`تم: ${publicData().cities.length} مدينة، ${db.pending.length} سعر مشكوك به`);
 } else {
   server.requestTimeout = 15000; server.listen(PORT, HOST, () => console.log(`http://localhost:${PORT}`));

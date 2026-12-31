@@ -19,7 +19,7 @@ test('حذف الوسوم المتداخلة', () => {
   assert.equal(readChannel(post('chan', 1, 'بغداد<br/><b>168,000</b><scr<script>ipt>'), 'chan')[0].text.includes('<'), false);
   assert.equal(readChannel(post('chan', 1, 'بغداد<br/><b>168,000</b>'), 'chan')[0].text, 'بغداد\n168,000');
 });
-test('الملفات تمنع السكربتات المزروعة', () => { for (const f of ['index', 'admin']) { const h = fs.readFileSync(`public/${f}.html`, 'utf8'); assert.match(h, /script-src 'self';/); assert.ok(h.toLowerCase().split('<script').slice(1).every(s => s.startsWith(' src="'))); assert.doesNotMatch(h, /\son\w+=|https:\/\/fonts/); } });
+test('الملفات تمنع السكربتات المزروعة', () => { for (const f of ['index', 'admin', 'screen', 'embed']) { const h = fs.readFileSync(`public/${f}.html`, 'utf8'); assert.match(h, /script-src 'self';/); assert.ok(h.toLowerCase().split('<script').slice(1).every(s => s.startsWith(' src="'))); assert.doesNotMatch(h, /\son\w+=|https:\/\/fonts/); } });
 test('السيرفر', async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'd-')), port = 3950 + process.pid % 40, env = { ...process.env, PORT: port, DATA_FILE: dir + '/db.json' };
   assert.notEqual(spawnSync(process.execPath, ['server.js'], { env: { ...env, ADMIN_PASSWORD: 'short' }, timeout: 5000 }).status, 0);
@@ -36,4 +36,4 @@ test('السيرفر', async t => {
   for (let i = 0; i < 10; i++) assert.equal((await q('/api/admin')).statusCode, 401);
   assert.equal((await q('/api/admin', { headers: A })).statusCode, 429);
 });
-test('الموقع لا يذكر مصدر الأسعار', () => { for (const f of ['index.html', 'app.js']) assert.doesNotMatch(fs.readFileSync(`public/${f}`, 'utf8'), /alkfah|تيلي|Exchange Rate API/i); });
+test('الموقع لا يذكر مصدر الأسعار', () => { for (const f of fs.readdirSync('public').filter(f => /\.(html|js|webmanifest)$/.test(f) && !f.startsWith('admin'))) assert.doesNotMatch(fs.readFileSync(`public/${f}`, 'utf8'), /alkfah|تيلي|Exchange Rate API/i); });

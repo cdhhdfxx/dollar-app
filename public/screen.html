@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self' https://api.gold-api.com; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>شاشة المحل | صرفها</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/icon.svg"><style>
+@font-face{font-family:"Readex Pro";src:url(/arabic.woff2) format("woff2");font-weight:160 700;unicode-range:U+0600-06FF,U+FB50-FDFF,U+FE70-FEFC}@font-face{font-family:"Readex Pro";src:url(/latin.woff2) format("woff2");font-weight:160 700;unicode-range:U+0000-00FF,U+2000-206F}@font-face{font-family:Changa;src:url(/changa.woff2) format("woff2");font-weight:800;unicode-range:U+0600-06FF}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:#15130A;color:#FFF8DC;font-family:"Readex Pro",Tahoma,sans-serif;padding:3.5vmin 5vmin;font-variant-numeric:tabular-nums}
+header,footer{display:flex;justify-content:space-between;align-items:center;gap:3vmin}h1{font:800 max(24px,7vmin)/1.3 Changa,"Readex Pro",sans-serif;margin:0;overflow-wrap:anywhere}
+#clock{font-size:max(16px,3.6vmin);color:#BDB48F;text-align:end;white-space:nowrap}
+table{flex:1;width:100%;border-collapse:collapse;margin:2vmin 0}th{font-weight:400;color:#BDB48F;font-size:max(14px,3.4vmin)}th,td{text-align:start;padding:1vmin 0}td{border-top:1px solid #3A3622;font-size:max(18px,5vmin);font-weight:500}td.n{font-size:max(24px,9vmin);font-weight:600}td.y{color:#FFD21F}
+footer{font-size:max(13px,2.8vmin);color:#BDB48F}footer span{display:flex;align-items:center;gap:1.4vmin}footer svg{width:5vmin;height:5vmin;fill:#FFD21F}
+@media(orientation:portrait){td.n{font-size:max(22px,7.6vmin)}}</style></head><body>
+<header><h1 id="shop">صرفها</h1><div id="clock"></div></header>
+<table><thead><tr><th></th><th>بيع</th><th>شراء</th></tr></thead><tbody id="rows"></tbody></table>
+<footer><span id="when">جاري تحميل الأسعار</span><span><svg viewBox="10 10 80 78" aria-hidden="true"><path d="M19 61h13a3 3 0 0 1 3 3v17a3 3 0 0 1-3 3H19a3 3 0 0 1-3-3V64a3 3 0 0 1 3-3zM43.5 47h13a3 3 0 0 1 3 3v31a3 3 0 0 1-3 3h-13a3 3 0 0 1-3-3V50a3 3 0 0 1 3-3zM68 33h13a3 3 0 0 1 3 3v45a3 3 0 0 1-3 3H68a3 3 0 0 1-3-3V36a3 3 0 0 1 3-3zM30 14l13 13-13 13-13-13z"/></svg> sarrifha.com</span></footer>
+<script src="/lib.js"></script><script src="/screen.js"></script></body></html>
