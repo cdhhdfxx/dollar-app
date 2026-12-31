@@ -22,7 +22,7 @@ jobs:
         with: { node-version: 22 }
       - run: node --test
       - run: node server.js --once
-        env: { DATA_FILE: state/db.json }
+        env: { DATA_FILE: state/db.json, TG_TOKEN: '${{ secrets.TG_TOKEN }}', TG_CHAT: '${{ secrets.TG_CHAT }}' }
       - name: حفظ تاريخ الأسعار
         working-directory: state
         run: |
