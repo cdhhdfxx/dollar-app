@@ -415,4 +415,66 @@ globalThis.LANG=Object.fromEntries(`
 الديوانية¦Diwaniyah¦دیوانیە
 السماوة¦Samawah¦سەماوە
 ديالى¦Diyala¦دیالە
+أدواتك¦Your tools¦ئامرازەکانت
+غيّر أجوبتي¦Change my answers¦وەڵامەکانم بگۆڕە
+رتب الموقع على شغلي¦Set up the site for me¦ماڵپەڕەکە بۆ من ڕێک بخە
+أسئلة البداية¦Welcome questions¦پرسیارەکانی سەرەتا
+رجوع¦Back¦گەڕانەوە
+التقدم¦Progress¦پێشکەوتن
+تخطي¦Skip¦تێپەڕاندن
+شخص عادي¦Just me¦کەسی ئاسایی
+أتابع السعر لنفسي¦I follow the price for myself¦نرخ بۆ خۆم دەبینم
+عندي صيرفة¦I run an exchange¦سەرافیم هەیە
+أبيع وأشتري عملة¦I buy and sell currency¦دراو دەکڕم و دەفرۆشم
+صايغ¦Jeweller¦زێڕنگەر
+أبيع ذهب¦I sell gold¦زێڕ دەفرۆشم
+تاجر¦Trader¦بازرگان
+أشتري بضاعة بالدولار¦I buy goods in dollars¦کاڵا بە دۆلار دەکڕم
+سعر الدولار¦Dollar price¦نرخی دۆلار
+ومقارنة صرافي ويا السوق¦And comparing my exchanger¦و بەراوردی سەرافەکەم
+الذهب والمثقال¦Gold and mithqal¦زێڕ و مسقاڵ
+والصياغة وسعر الصايغ¦Workmanship and jeweller prices¦دەستکار و نرخی زێڕنگەر
+التحويل بين العملات¦Converting currencies¦گۆڕینی دراو
+بسرعة وبكل العملات¦Fast, in every currency¦بە خێرایی و بە هەموو دراوەکان
+أحفظ مدخراتي¦My savings¦پاشەکەوتەکەم
+وأشوف ربحها اليوم¦And their profit today¦و قازانجی ئەمڕۆی
+ديون وأقساط¦Debts and instalments¦قەرز و قیست
+ويا تذكير بالتقويم¦With calendar reminders¦لەگەڵ بیرخستنەوە لە ڕۆژژمێر
+السفر¦Travel¦گەشت
+حصة المسافر والتومان¦Traveller allowance and tomans¦بەشی گەشتیار و تمەن
+كل يوم¦Every day¦هەموو ڕۆژێک
+وقت البيع والشراء¦When I buy or sell¦کاتی کڕین و فرۆشتن
+قبل السفر¦Before travelling¦پێش گەشت
+أتابع دائماً¦All the time¦هەمیشە
+كمل¦Continue¦بەردەوام بە
+هلا بيك بصرفها¦Welcome to Sarrifha¦بەخێربێیت بۆ سەڕیفها
+كم سؤال سريع حتى نرتب الموقع على شغلك. كل سؤال تكدر تعبره.¦A few quick questions to set up the site for you. You can skip at any time.¦چەند پرسیارێکی خێرا بۆ ڕێکخستنی ماڵپەڕەکە بۆ تۆ. دەتوانیت هەر کاتێک تێپەڕێنیت.
+يلا نبدي¦Let's start¦با دەست پێ بکەین
+انت منو؟¦Who are you?¦تۆ کێیت؟
+حتى نطلعلك الأدوات اللي تفيدك أول¦So the tools you need come first¦تا ئامرازە بەسوودەکانت یەکەم جار پیشان بدەین
+شنو يهمك؟¦What matters to you?¦چیت بەلاوە گرنگە؟
+اختار كل اللي تحتاجه¦Choose all that apply¦هەموو ئەوەی پێویستتە هەڵبژێرە
+وين مدينتك؟¦Which city are you in?¦شارەکەت کوێیە؟
+سعرها يظهرلك أول ما تفتح¦Its price shows first when you open the site¦نرخەکەی یەکەم شت دەبینیت
+شوكت تحتاج السعر؟¦When do you need the price?¦کەی پێویستت بە نرخە؟
+كم دولار تتعامل بالشهر؟¦How many dollars do you handle a month?¦مانگانە چەند دۆلار مامەڵە دەکەیت؟
+تقريباً يكفي. الرقم يبقى بموبايلك.¦A rough number is fine. It stays on your phone.¦نزیکەیی بەسە. ژمارەکە لە مۆبایلەکەت دەمێنێتەوە.
+الفرق الصغير يكبر¦Small gaps add up¦جیاوازی بچووک گەورە دەبێت
+إذا الصراف أخذ منك زيادة لكل 100 دولار:¦If an exchanger charges you extra per $100:¦ئەگەر سەراف بۆ هەر 100 دۆلارێک زیادەی لێ وەرگرتیت:
+لهذا سوينا «سعر صرافك زين؟»: تقارن قبل ما تدفع.¦That is why we made “Is your exchange rate fair?”, to compare before you pay.¦بۆیە «نرخی سەرافەکەت باشە؟»مان دروست کرد، تا پێش پارەدان بەراورد بکەیت.
+بالسنة، على {a} دولار بالشهر¦a year, on {a} dollars a month¦لە ساڵێکدا، لەسەر {a} دۆلار لە مانگێکدا
+تنتظر سعر معين؟¦Waiting for a certain price?¦چاوەڕێی نرخێکی دیاریکراو دەکەیت؟
+نحطلك علامة بالصفحة الأولى لما يوصل¦We show a notice on the home page when it is reached¦کاتێک دەگات، ئاگادارییەک لە لاپەڕەی سەرەکی دادەنێین
+نقص 250¦Take off 250¦250 کەم بکە
+زيد 250¦Add 250¦250 زیاد بکە
+احفظ الهدف¦Save target¦ئامانجەکە هەڵبگرە
+ما أحتاج هدف¦No target needed¦ئامانجم پێویست نییە
+علمني إذا صعد إله¦Tell me when it rises to this¦ئاگادارم بکەوە ئەگەر گەیشتە ئەمە
+علمني إذا نزل إله¦Tell me when it falls to this¦ئاگادارم بکەوە ئەگەر دابەزییە ئەمە
+هاي أدواتك¦Here are your tools¦ئەمانە ئامرازەکانتن
+تلكاها بالصفحة الأولى، والباقي بتبويب الأدوات¦Find them on the home page, with the rest under Tools¦لە لاپەڕەی سەرەکی دەیاندۆزیتەوە، ئەوانی تر لە بەشی ئامرازەکان
+نصيحة: ضيف صرفها للشاشة الرئيسية من زر المشاركة بالمتصفح، ويفتح مثل التطبيق.¦Tip: add Sarrifha to your home screen from the browser menu and it opens like an app.¦ئامۆژگاری: سەڕیفها لە وێبگەڕەوە بۆ شاشەی سەرەکی زیاد بکە، وەک ئەپ دەکرێتەوە.
+كلشي جاهز¦All set¦هەموو شت ئامادەیە
+خلي إيدك على الشعار لحد ما يمتلي¦Hold the logo until it fills¦پەنجە لەسەر لۆگۆ دابنێ تا پڕ دەبێت
+ابدي¦Start¦دەست پێ بکە
 `.trim().split('\n').map(l=>l.split('¦')).map(([a,...b])=>[a,b]));

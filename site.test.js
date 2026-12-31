@@ -3,8 +3,8 @@ import './public/lang.js'; import { CITIES } from './parser.js'; import { buildS
 const read = f => fs.readFileSync(`public/${f}`, 'utf8'), AR = /[\u0600-\u06ff]/, NOW = Date.now(), H = 36e5;
 // يشغل ملفات الواجهة بدون متصفح: عناصر وهمية تكفي لتحميل الدوال
 const load = () => { const el = () => new Proxy(function () {}, { get: (_, k) => k === 'innerHTML' || k === 'textContent' ? '' : k === Symbol.toPrimitive ? () => '' : el(), set: () => true, apply: () => el() });
-  const c = vm.createContext({ document: { documentElement: { lang: 'ar' }, getElementById: el, addEventListener() {} }, localStorage: {}, LANG, crypto, URL, Intl, console });
-  vm.runInContext(['lib', 'image', 'tools'].map(f => read(f + '.js')).join('\n') + ';globalThis.S=S', c); return c.S; };
+  const c = vm.createContext({ location: { hash: '#x' }, setInterval() {}, clearInterval() {}, document: { documentElement: { lang: 'ar' }, querySelector: el, getElementById: el, addEventListener() {} }, localStorage: {}, LANG, crypto, URL, Intl, console });
+  vm.runInContext(['lib', 'image', 'tools', 'intro'].map(f => read(f + '.js')).join('\n') + ';globalThis.S=S', c); return c.S; };
 const data = { cities: [{ key: 'baghdad', name: 'بغداد', sell: 168400, buy: null, t: NOW, change: 50, history: [[NOW - 48 * H, 168350], [NOW, 168400]] }, { key: 'basra', name: 'البصرة', sell: 168500, buy: null, t: NOW, change: 0, history: [[NOW, 168500]] }],
   world: { t: NOW, rates: { EUR: 0.9, TRY: 50 } }, gold: { t: NOW, ounce: 3545.820068, change: 1, days: [[NOW - 48 * H, 3500], [NOW, 3545.820068]] }, silver: { t: NOW, ounce: 42, change: 0, days: [] }, oil: { t: NOW, price: 88, change: -1 }, ...DEFAULTS, checked: NOW };
 
@@ -16,6 +16,7 @@ test('الترجمة: كل نص بالواجهة إله إنجليزي وكرد�
   assert.ok(!AR.test(localize(html, 'en').replace(/<style>[\s\S]*?<\/style>/, '').replace(/صرفها|>ع<|>کو</g, '')));
   localize(html, 'ckb');
   for (const f of ['app', 'image']) for (const [, s] of read(f + '.js').matchAll(/\bt\('([^']+)'/g)) if (AR.test(s)) assert.ok(LANG[s], s);
+  for (const [, s] of read('intro.js').replace(/^\s*\/\/.*$/gm, '').matchAll(/'([^'\n<>`]*[\u0600-\u06ff][^'\n<>`]*)'/g)) assert.ok(LANG[s], s);
   const src = read('tools.js').replace(/^\s*\/\/.*$/gm, ''), cut = src.slice(0, src.indexOf('const ONES')) + src.slice(src.indexOf('const need='));
   for (const [, s] of cut.matchAll(/'([^'\n]*[\u0600-\u06ff][^'\n]*)'/g)) assert.ok(LANG[s], s);
 });
@@ -40,6 +41,14 @@ test('الأدوات: كل حاسبة تعطي أرقام صحيحة', () => {
   assert.match(big('all', { a: 100, k: 'EUR' }), /187,111/);
   const d = S.bday(NOW - 30 * H); assert.equal(T.date.o({ d, c: 'baghdad' }, c).b, '168,350'); assert.equal(T.date.o({ d: '2020-01-01', c: 'baghdad' }, c).b, '');
   for (const [k, x] of Object.entries(T)) if (x.f) x.o({}, c); // خانات فارغة ما توقف الأداة
+});
+
+test('أسئلة البداية: الأجوبة تختار أدوات موجودة', () => {
+  const S = load(), p = m => [...S.picks(m)];
+  assert.deepEqual(p({}), []); assert.deepEqual(p({ who: '__proto__', want: 'x', when: 'constructor' }), []);
+  assert.deepEqual(p({ who: 'x', want: ['usd'], when: 'buy' }), ['bulletin', 'fair', 'screen', 'goal', 'hawala']);
+  for (const who of 'pxjm') { const r = p({ who, want: ['usd', 'gold', 'conv', 'save', 'debt', 'trip'], when: 'all' }); assert.equal(r.length, 6); assert.equal(new Set(r).size, 6); for (const k of r) assert.ok(S.tools[k], k); }
+  assert.equal(S.yearly(500, 500), 30000);
 });
 
 test('الأرقام المكتوبة', () => {
